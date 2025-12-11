@@ -1,0 +1,60 @@
+%%writefile app.py
+import streamlit as st
+import pandas as pd
+import numpy as np
+from sklearn.linear_model import LinearRegression
+from sklearn.model_selection import train_test_split
+
+# --- SAYFA AYARLARI ---
+st.set_page_config(page_title="Öğrenci Başarı Tahmini", layout="centered")
+
+# Başlık ve Açıklama
+st.title("🎓 Öğrenci Akademik Başarı Tahmin Sistemi")
+st.write("Bu yapay zeka modeli, günlük alışkanlıklarınıza göre dönem sonu not ortalamanızı (GPA) tahmin eder.")
+
+# --- 1. MODELİ EĞİTME (Arka Planda) ---
+# Kullanıcı görmeyecek ama model burada eğitiliyor
+np.random.seed(42)
+ogrenci_sayisi = 500
+data = {
+    'Uyku_Suresi': np.random.normal(7, 1.5, ogrenci_sayisi),
+    'Calisma_Suresi': np.random.normal(3, 1, ogrenci_sayisi),
+    'Kahve_Tuketimi': np.random.randint(0, 5, ogrenci_sayisi),
+    'Sosyal_Medya': np.random.normal(4, 1.5, ogrenci_sayisi)
+}
+df = pd.DataFrame(data)
+df['GPA'] = 2.0 + (df['Calisma_Suresi'] * 0.4) + (df['Uyku_Suresi'] * 0.1) - (df['Sosyal_Medya'] * 0.2) + np.random.normal(0, 0.2, ogrenci_sayisi)
+df['GPA'] = df['GPA'].clip(0, 4.0)
+
+X = df[['Uyku_Suresi', 'Calisma_Suresi', 'Kahve_Tuketimi', 'Sosyal_Medya']]
+y = df['GPA']
+model = LinearRegression()
+model.fit(X, y)
+
+# --- 2. KULLANICI GİRİŞLERİ (Sol Menü) ---
+st.sidebar.header("📊 Kendi Verilerini Gir")
+
+uyku = st.sidebar.slider("Günlük Uyku Süresi (Saat)", 0, 12, 7)
+calisma = st.sidebar.slider("Günlük Ders Çalışma (Saat)", 0, 10, 3)
+kahve = st.sidebar.selectbox("Günde Kaç Bardak Kahve?", [0, 1, 2, 3, 4, 5])
+sosyal = st.sidebar.slider("Sosyal Medya Kullanımı (Saat)", 0, 10, 4)
+
+# --- 3. TAHMİN BUTONU ---
+if st.button("Başarımı Tahmin Et 🚀"):
+    # Yeni veriyi modele uygun hale getir
+    yeni_veri = pd.DataFrame([[uyku, calisma, kahve, sosyal]],
+                             columns=['Uyku_Suresi', 'Calisma_Suresi', 'Kahve_Tuketimi', 'Sosyal_Medya'])
+
+    tahmin = model.predict(yeni_veri)[0]
+
+    # Sonucu Göster
+    st.balloons() # Ekrana balonlar uçar (Hocalar bayılır)
+    st.success(f"Tahmini Not Ortalamanız (GPA): {tahmin:.2f} / 4.00")
+
+    # Yorum Ekle
+    if tahmin > 3.0:
+        st.info("Tebrikler! Çalışma düzeniniz gayet başarılı.")
+    elif tahmin > 2.0:
+        st.warning("Fena değil, ama sosyal medyayı azaltsan iyi olur.")
+    else:
+        st.error("Dikkat! Akademik risk altındasınız.")
